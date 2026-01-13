@@ -2,11 +2,12 @@ $Debug
 Rem $EXEICON = 'path/to/icon-image'
 _Title "The Adventure"
 
-10 Rem *****************************
-20 Rem * ADVENTURE v1.1            *
-30 Rem * SIMON ROUND               *
-40 Rem * COPYRIGHT (c) 1986, 2022  *
-50 Rem *****************************
+10 Rem ***********************************
+20 Rem * ADVENTURE v1.1                  *
+30 Rem * SIMON ROUND                     *
+35 Rem * EMail: thedysk@gmail.com        *
+40 Rem * COPYRIGHT (c) 1986, 2022, 2026  *
+50 Rem ***********************************
 60 Randomize Timer
 70 Dim W$(80): Dim LOBJ$(7): Dim LLAT(7): Dim LLON(7)
 80 Cls: Cls 1

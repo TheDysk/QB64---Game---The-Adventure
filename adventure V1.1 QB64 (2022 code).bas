@@ -2,12 +2,12 @@ $Debug
 $ExeIcon:'D:\qb64-x86\TheAdventure\adventure.ico'
 _Title "The Adventure"
 
-Rem *****************************
-Rem * THE ADVENTURE v1.1        *
-Rem * SIMON ROUND               *
-Rem * Email: thedysk@gmail.com  *
-Rem * COPYRIGHT (c) 1986, 2022  *
-Rem *****************************
+Rem ***********************************
+Rem * THE ADVENTURE v1.1              *
+Rem * SIMON ROUND                     *
+Rem * Email: thedysk@gmail.com        *
+Rem * COPYRIGHT (c) 1986, 2022, 2026  *
+Rem ***********************************
 
 Init_Map:
 Randomize (Timer)
