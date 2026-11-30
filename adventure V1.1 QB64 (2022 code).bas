@@ -9,21 +9,24 @@ Rem * Email: thedysk@gmail.com        *
 Rem * COPYRIGHT (c) 1986, 2022, 2026  *
 Rem ***********************************
 
+' Arrays are dimensioned once, before Init_Map, so that "ANOTHER GAME" can jump back to Init_Map safely
+Dim W$(80): Dim LOBJ$(7): Dim LLAT(7): Dim LLON(7): Dim OBJ$(4)
+
 Init_Map:
 Randomize (Timer)
-Dim W$(80)
 Cls: Cls 1
 Screen 12
 Restore Map
 For A = 1 To 80
     Read MapLn$
-    Let W$(A) = W$(A) + String$(12, ".") + MapLn$ + String$(12, ".")
+    Let W$(A) = String$(12, ".") + MapLn$ + String$(12, ".") ' assign rather than append, so a new game starts with a clean map
 Next A
 
 Init_Variables:
-Dim LOBJ$(7): Dim LLAT(7): Dim LLON(7)
 Let LAT = 24: Let LON = 89
-Let GD = 100: Let PW = 1000: Let GK = 0: Dim OBJ$(4): Let t = 0: Let LC$ = "SOLID GROUND"
+Let GD = 100: Let PW = 1000: Let GK = 0: Let t = 0: Let LC$ = "SOLID GROUND"
+Let FB = 0: Let FR = 0: Let FBT = 0 ' not carrying the boat, ring or bottle
+For A = 1 To 4: Let OBJ$(A) = "": Next A ' empty the player's pockets for a new game
 
 Init_Objects:
 Restore Objects: For A = 1 To 7: Read LOBJ$(A), LLAT(A), LLON(A): Next A
@@ -56,12 +59,13 @@ Locate 7, 40: Print "O":
 If LAT = 74 And LON = 50 Then GoTo Found_Stronghold
 Let M = Int((Rnd * 39) + 1)
 If M > 0 And M < 14 Then GoSub Get_Monster: 'MONSTERS
+If PW < .1 Then GoTo Found_StrongholdFail ' out of strength - the quest is over
 SubMain_Loop:
 Let D = 0: Let LOCOBJ$ = ""
 For C = 1 To 7 'Loop through objects to see if any of them are at the current player location
-    If LLAT(C) = LAT And LLON(C) = LON Then Let D = C: Let LOCOBJ$ = LOBJ$
+    If LLAT(C) = LAT And LLON(C) = LON Then Let D = C: Let LOCOBJ$ = LOBJ$(C)
 Next C
-Locate 12, 28: Print "OBJECT :"; LOCOBJ$
+Locate 12, 28: Print "OBJECT :"; Left$(LOCOBJ$ + Space$(16), 16) ' pad so the previous object's name is cleared
 Locate 3, 63: Print t: Locate 4, 73: Print GK: Locate 5, 66: Print PW: Locate 6, 62: Print GD
 Locate 2, 42: Print LAT: Locate 2, 49: Print LON
 GoTo Main_Loop
@@ -106,18 +110,21 @@ If LOCCHAR$ = "I" Then Let LC$ = "AN INN": Let PW = PW + (Int((Rnd * 100) / .8))
 If LOCCHAR$ = "T" Then Let LC$ = "A FORREST"
 If LOCCHAR$ = "^" Then Let LC$ = "THE MOUNTAINS"
 If LOCCHAR$ = "%" Then Let LC$ = "SOLID GROUND"
-If NEWLAT = 4 Or NEWLAT > 76 Then Let NEWLOC = 0: Locate 13, 28: Print "TOO DEEP THAT WAY"
-If NEWLON < 13 Or NEWLAT > 93 Then Let NXTLOC = 0: Locate 13, 28: Print "TOO DEEP THAT WAY"
+' The edge of the world is checked in Player_Move. Two earlier checks here had typos (NEWLOC, NEWLAT > 93)
+' and only printed a stray "TOO DEEP THAT WAY" when walking onto row 4 or row 77, so they have been removed.
 If NXTLOC = 0 Then Locate 13, 28: Print "YOU CAN'T GO THAT WAY YET"
 Return
 
 Take_OBJ:
 If LOCOBJ$ = "" Then Return
 For A = 1 To 4
-    If OBJ$(A) = "" Then Let OBJ$(A) = LOCOBJ$: Let LOCOBS$ = "": Let LLAT(D) = 0: Let LLON(D) = 0: Locate 12, 36: Print "               "
-    If LOCOBJ$ = "" And OBJ$(8) = "A BOAT" Then Let FB = 1
-    If LOCOBJ$ = "" And OBJ$(8) = "A RING" Then Let FR = 1
-    If LOCOBJ$ = "" And OBJ$(A) = "A BOTTLE" Then Let FBT = 1
+    If OBJ$(A) = "" And LOCOBJ$ <> "" Then ' put it in the first empty slot only
+        Let OBJ$(A) = LOCOBJ$
+        If LOCOBJ$ = "A BOAT" Then Let FB = 1
+        If LOCOBJ$ = "A RING" Then Let FR = 1
+        If LOCOBJ$ = "A BOTTLE" Then Let FBT = 1
+        Let LOCOBJ$ = "": Let LLAT(D) = 0: Let LLON(D) = 0: Locate 12, 36: Print "                "
+    End If
 Next A
 If LOCOBJ$ <> "" Then Locate 13, 28: Print "YOU CAN'T CARRY ANY MORE"
 Let B = 10
@@ -134,15 +141,16 @@ Return
 
 Drop_Obj:
 Locate 21, 27: Print "DROP ";: Input DOBJ$: DOBJ$ = UCase$(DOBJ$): Locate 21, 27: Print
+Let DROPPED$ = "" ' use our own variable - LOCOBJ$ may already hold an object lying on the ground here
 For A = 1 To 4
-    If DOBJ$ = Right$(OBJ$(A), Len(DOBJ$)) Then Let LOCOBJ$ = OBJ$(A): Let OBJ$(A) = ""
-    If OBJ$(A) = "" And LOCOBJ$ = "A BOAT" Then Let FB = 0
-    If OBJ$(A) = "" And LOCOBJ$ = "A RING" Then Let FR = 0
-    If OBJ$(A) = "" And LOCOBJ$ = "A BOTTLE" Then Let FBT = 0
+    If DROPPED$ = "" And DOBJ$ <> "" And OBJ$(A) <> "" And DOBJ$ = Right$(OBJ$(A), Len(DOBJ$)) Then Let DROPPED$ = OBJ$(A): Let OBJ$(A) = ""
 Next A
-If LOCOBJ$ = "" Then Locate 13, 28: Print "YOU ARE NOT CARRYING IT": Return
+If DROPPED$ = "" Then Locate 13, 28: Print "YOU ARE NOT CARRYING IT": Return
+If DROPPED$ = "A BOAT" Then Let FB = 0
+If DROPPED$ = "A RING" Then Let FR = 0
+If DROPPED$ = "A BOTTLE" Then Let FBT = 0
 For A = 1 To 7
-    If LOBJ$(A) = LOBOBJ$ Then Let LLAT(A) = LAT: Let LLON(A) = LON
+    If LOBJ$(A) = DROPPED$ Then Let LLAT(A) = LAT: Let LLON(A) = LON ' the object now lies here
 Next A
 Let B = 10
 For A = 1 To 4
